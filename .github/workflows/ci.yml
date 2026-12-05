@@ -30,7 +30,15 @@ jobs:
           cargo +1.97 test --locked --workspace --all-targets --all-features
           cargo +1.97 test --locked --workspace --doc --all-features
           cargo +1.97 build --locked --workspace --bins
-      - name: Audit exact dependency lock
+      - name: Audit exact dependency lock with the verified RustSec release
+        shell: bash
         run: |
-          cargo install cargo-audit --version 0.22.2 --locked --no-default-features --root "$RUNNER_TEMP/audit"
-          "$RUNNER_TEMP/audit/bin/cargo-audit" audit --deny warnings
+          audit_dir="$(mktemp -d "$RUNNER_TEMP/rustsec-audit.XXXXXX")"
+          asset="cargo-audit-x86_64-unknown-linux-gnu-v0.23.0"
+          curl --fail --silent --show-error --location --proto '=https' \
+            "https://github.com/rustsec/rustsec/releases/download/cargo-audit/v0.23.0/$asset.tgz" \
+            --output "$audit_dir/$asset.tgz"
+          printf '%s  %s\n' b77993532b253fcbf550996d7716465ec3d734d4e74e7f87bfb65a19add0fb59 "$audit_dir/$asset.tgz" | sha256sum --check --strict
+          tar -xOzf "$audit_dir/$asset.tgz" "$asset/cargo-audit" > "$audit_dir/cargo-audit"
+          chmod 700 "$audit_dir/cargo-audit"
+          "$audit_dir/cargo-audit" audit --deny warnings --file Cargo.lock
