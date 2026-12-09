@@ -62,3 +62,32 @@ Schema definitions in the map remain owned by their canonical validator and
 consumers. An absent schema file means no separate schema file is declared; it does
 not mean the runtime interface has no validation. Do not introduce another common
 schema solely to mirror an implementation type.
+
+
+## Shared Rust policy entry
+
+`OSS policy / repository-policy` checks out the adopted shared source at
+[`39a04b515950173bb51c3289fe49b025e81b9789`](https://github.com/zixcel/zixcel-repository-security/commit/39a04b515950173bb51c3289fe49b025e81b9789).
+It audits that exact dependency lock with warnings denied, runs the shared
+`oss_topology` CLI regression, checks types with Clippy and builds with
+Rust 1.97.1 and `--locked`. The entry is
+`zixcel-repository-security check-oss-policy --topology-v1 --root ROOT`;
+ROOT is this checkout, not the shared source checkout. No binary release or
+ambient sibling installation is required. Both checkouts disable persisted
+credentials and the job retains only `contents: read`.
+
+The shared corpus has 87 actual permit/deny cases. The transition comparison
+retains exit codes and stdout for all cases and exact output for 84. Three
+invalid JSON/TOML inputs remain rejected with exit 1 and empty stdout, using
+fixed stderr: `Invalid package.json`, `Invalid OSS policy JSON`, and
+`Invalid manifest TOML`. See the pinned shared
+[diagnostic contract](https://github.com/zixcel/zixcel-repository-security/blob/39a04b515950173bb51c3289fe49b025e81b9789/docs/topology-policy-diagnostics.md).
+Other semantic diagnostics and the existing Apache-2.0, root-manifest and
+tracked-artifact exception behavior stay unchanged. The Python policy checker,
+its tests and its dedicated mypy requirements are replaced by that shared Rust
+entry; other Python uses and artifact exclusions remain outside this change.
+
+The product workspace workflow and Cargo dependencies remain independent and
+unchanged. Policy acceptance does not imply a successful product audit, hosted
+CI, package release or deployment. The ten-minute shared policy job budget and
+public checkout/download path require verification by the exact hosted run.

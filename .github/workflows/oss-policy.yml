@@ -12,17 +12,43 @@ jobs:
   repository-policy:
     name: repository-policy
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
+    env:
+      CARGO_BUILD_JOBS: '2'
+      CARGO_INCREMENTAL: '0'
+      CARGO_TARGET_DIR: ${{ runner.temp }}/zixcel-policy-target
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
+          path: topology
           persist-credentials: false
-      - name: Verify repository policy
-        run: python3 .github/oss-policy-check.py
-      - name: Verify policy regression tests
-        run: cd .github && python3 -m unittest discover -s policy-tests
-      - name: Check policy types
+      - name: Checkout immutable shared Rust policy source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: zixcel/zixcel-repository-security
+          ref: 39a04b515950173bb51c3289fe49b025e81b9789
+          path: policy-source
+          persist-credentials: false
+      - name: Install declared Rust toolchain
+        run: rustup toolchain install 1.97.1 --profile minimal --component clippy
+      - name: Audit exact shared dependency lock
+        shell: bash
         run: |
-          python3 -m venv "$RUNNER_TEMP/policy-types"
-          "$RUNNER_TEMP/policy-types/bin/pip" install -r .github/policy/requirements.txt
-          "$RUNNER_TEMP/policy-types/bin/mypy" --strict .github/policy .github/oss-policy-check.py .github/policy-tests
+          set -euo pipefail
+          audit_dir="$(mktemp -d "$RUNNER_TEMP/policy-audit.XXXXXX")"
+          asset=cargo-audit-x86_64-unknown-linux-gnu-v0.23.0
+          curl --disable --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
+            "https://github.com/rustsec/rustsec/releases/download/cargo-audit/v0.23.0/$asset.tgz" \
+            --output "$audit_dir/audit.tgz"
+          printf '%s  %s\n' b77993532b253fcbf550996d7716465ec3d734d4e74e7f87bfb65a19add0fb59 "$audit_dir/audit.tgz" | sha256sum --check --strict
+          tar -xOzf "$audit_dir/audit.tgz" "$asset/cargo-audit" > "$audit_dir/cargo-audit"
+          chmod 700 "$audit_dir/cargo-audit"
+          "$audit_dir/cargo-audit" audit --deny warnings --file policy-source/Cargo.lock
+      - name: Verify policy regression tests
+        run: cargo +1.97.1 test --locked --manifest-path policy-source/Cargo.toml --test oss_topology
+      - name: Check policy types
+        run: cargo +1.97.1 clippy --locked --manifest-path policy-source/Cargo.toml --all-targets -- -D warnings
+      - name: Build pinned Rust policy tool
+        run: cargo +1.97.1 build --locked --release --manifest-path policy-source/Cargo.toml --bin zixcel-repository-security
+      - name: Verify repository policy
+        run: '"$CARGO_TARGET_DIR/release/zixcel-repository-security" check-oss-policy --topology-v1 --root "$GITHUB_WORKSPACE/topology"'
