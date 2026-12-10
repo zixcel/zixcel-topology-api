@@ -67,7 +67,7 @@ schema solely to mirror an implementation type.
 ## Shared Rust policy entry
 
 `OSS policy / repository-policy` checks out the adopted shared source at
-[`39a04b515950173bb51c3289fe49b025e81b9789`](https://github.com/zixcel/zixcel-repository-security/commit/39a04b515950173bb51c3289fe49b025e81b9789).
+[`72e9c2d502122903e8b273ecd0fd3307ff048e05`](https://github.com/zixcel/zixcel-repository-security/commit/72e9c2d502122903e8b273ecd0fd3307ff048e05).
 It audits that exact dependency lock with warnings denied, runs the shared
 `oss_topology` CLI regression, checks types with Clippy and builds with
 Rust 1.97.1 and `--locked`. The entry is
@@ -81,7 +81,7 @@ retains exit codes and stdout for all cases and exact output for 84. Three
 invalid JSON/TOML inputs remain rejected with exit 1 and empty stdout, using
 fixed stderr: `Invalid package.json`, `Invalid OSS policy JSON`, and
 `Invalid manifest TOML`. See the pinned shared
-[diagnostic contract](https://github.com/zixcel/zixcel-repository-security/blob/39a04b515950173bb51c3289fe49b025e81b9789/docs/topology-policy-diagnostics.md).
+[diagnostic contract](https://github.com/zixcel/zixcel-repository-security/blob/72e9c2d502122903e8b273ecd0fd3307ff048e05/docs/topology-policy-diagnostics.md).
 Other semantic diagnostics and the existing Apache-2.0, root-manifest and
 tracked-artifact exception behavior stay unchanged. The Python policy checker,
 its tests and its dedicated mypy requirements are replaced by that shared Rust

@@ -28,7 +28,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: zixcel/zixcel-repository-security
-          ref: 39a04b515950173bb51c3289fe49b025e81b9789
+          ref: 72e9c2d502122903e8b273ecd0fd3307ff048e05
           path: policy-source
           persist-credentials: false
       - name: Install declared Rust toolchain
