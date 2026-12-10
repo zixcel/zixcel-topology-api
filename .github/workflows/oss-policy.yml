@@ -16,8 +16,10 @@ jobs:
     env:
       CARGO_BUILD_JOBS: '2'
       CARGO_INCREMENTAL: '0'
-      CARGO_TARGET_DIR: ${{ runner.temp }}/zixcel-policy-target
     steps:
+      - name: Set policy build target directory
+        shell: bash
+        run: printf 'CARGO_TARGET_DIR=%s\n' "$RUNNER_TEMP/zixcel-policy-target" >> "$GITHUB_ENV"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           path: topology
